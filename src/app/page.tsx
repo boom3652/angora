@@ -300,6 +300,11 @@ const MoyensGenerauxApp = () => {
   };
 
   const ConsumablesView = () => {
+    const filteredConsumables = consumables.filter(c =>
+      c.cartouche?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.imprimante?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
     return (
       <div>
         <div className="flex justify-between items-center mb-6">
@@ -308,6 +313,19 @@ const MoyensGenerauxApp = () => {
             <Plus className="w-5 h-5" />
             Ajouter un consommable
           </Button>
+        </div>
+
+        <div className="mb-4">
+          <div className="relative">
+            <Search className="w-5 h-5 absolute left-3 top-3 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Rechercher par cartouche ou imprimante..."
+              className="w-full pl-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
         <Card>
@@ -323,7 +341,7 @@ const MoyensGenerauxApp = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {consumables.map(consumable => (
+                {filteredConsumables.map(consumable => (
                   <TableRow key={consumable.id}>
                     <TableCell>{consumable.nomPrenoms}</TableCell>
                     <TableCell>{consumable.fonction}</TableCell>
