@@ -1,161 +1,905 @@
 'use client';
 
-import { useMemo, useEffect } from 'react';
-import { collection } from 'firebase/firestore';
-import { useCollection, useFirestore, useUser, useAuth, useMemoFirebase } from '@/firebase';
-import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import React, { useState, useEffect } from 'react';
+import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Building, Printer, User as UserIcon } from 'lucide-react';
-import type { Printer as PrinterType, PrinterUser, RenovationProject } from '@/lib/types';
-import { format } from 'date-fns';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { useUser, useAuth } from '@/firebase';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 
-function getInitials(name: string) {
-  if (!name) return '';
-  return name
-    .split(' ')
-    .map((n) => n[0])
-    .join('');
-}
+const MoyensGenerauxApp = () => {
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [vehicles, setVehicles] = useState([]);
+  const [maintenance, setMaintenance] = useState([]);
+  const [supplies, setSupplies] = useState([]);
+  const [equipment, setEquipment] = useState([]);
+  const [contracts, setContracts] = useState([]);
+  const [logistics, setLogistics] = useState([]);
+  const [showModal, setShowModal] = useState(false);
+  const [modalType, setModalType] = useState('');
+  const [editingItem, setEditingItem] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
 
-function PrinterUsersList() {
-  const firestore = useFirestore();
-  const { user } = useUser();
-
-  const printerUsersQuery = useMemoFirebase(
-    () => (user ? collection(firestore, 'printerUsers') : null),
-    [firestore, user]
-  );
-  const printersQuery = useMemoFirebase(
-    () => (user ? collection(firestore, 'printers') : null),
-    [firestore, user]
-  );
-
-  const { data: printerUsers, isLoading: isLoadingUsers } = useCollection<PrinterUser>(printerUsersQuery);
-  const { data: printers, isLoading: isLoadingPrinters } = useCollection<PrinterType>(printersQuery);
-
-  const printersMap = useMemo(() => {
-    if (!printers) return new Map<string, PrinterType>();
-    return printers.reduce((acc, printer) => {
-      acc.set(printer.id, printer);
-      return acc;
-    }, new Map<string, PrinterType>());
-  }, [printers]);
-  
-  if (isLoadingUsers || isLoadingPrinters) {
-    return <div>Chargement des utilisateurs d'imprimantes...</div>;
-  }
-  
-  if (!printerUsers || printerUsers.length === 0) {
-    return <p>Aucun utilisateur d'imprimante trouvé.</p>;
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <UserIcon className="mr-2" />
-          Utilisateurs d'imprimantes
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Utilisateur</TableHead>
-              <TableHead>Département</TableHead>
-              <TableHead>Imprimante</TableHead>
-              <TableHead>Numéro de cartouche</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {printerUsers.map((user) => {
-              const printer = printersMap.get(user.printerId);
-              return (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <Avatar>
-                        <AvatarImage src={`https://i.pravatar.cc/150?u=${user.id}`} />
-                        <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium">{user.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>{user.department}</TableCell>
-                  <TableCell>{printer?.model ?? 'N/A'}</TableCell>
-                  <TableCell>{printer?.cartridgeNumber ?? 'N/A'}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-  );
-}
-
-function RenovationProjectsList() {
-  const firestore = useFirestore();
-  const { user } = useUser();
-  const renovationProjectsQuery = useMemoFirebase(
-    () => (user ? collection(firestore, 'renovationProjects') : null),
-    [firestore, user]
-  );
-  const { data: projects, isLoading } = useCollection<RenovationProject>(renovationProjectsQuery);
-
-  if (isLoading) {
-    return <div>Chargement des projets de rénovation...</div>;
-  }
-  
-  if (!projects || projects.length === 0) {
-    return <p>Aucun projet de rénovation trouvé.</p>;
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center">
-          <Building className="mr-2" />
-          Projets de rénovation
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Description</TableHead>
-              <TableHead>Date de début</TableHead>
-              <TableHead>Date de fin</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {projects.map((project) => (
-              <TableRow key={project.id}>
-                <TableCell>{project.description}</TableCell>
-                <TableCell>{format(new Date(project.startDate), 'dd/MM/yyyy')}</TableCell>
-                <TableCell>{format(new Date(project.endDate), 'dd/MM/yyyy')}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
-  );
-}
-
-export default function Home() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
 
   useEffect(() => {
-    if (!user && !isUserLoading) {
+    if (typeof window !== 'undefined') {
+        const savedData = localStorage.getItem('moyensGenerauxData');
+        if (savedData) {
+            const data = JSON.parse(savedData);
+            setVehicles(data.vehicles || []);
+            setMaintenance(data.maintenance || []);
+            setSupplies(data.supplies || []);
+            setEquipment(data.equipment || []);
+            setContracts(data.contracts || []);
+            setLogistics(data.logistics || []);
+        }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+        const data = { vehicles, maintenance, supplies, equipment, contracts, logistics };
+        localStorage.setItem('moyensGenerauxData', JSON.stringify(data));
+    }
+  }, [vehicles, maintenance, supplies, equipment, contracts, logistics]);
+
+  useEffect(() => {
+    if (!user && !isUserLoading && auth) {
       initiateAnonymousSignIn(auth);
     }
   }, [user, isUserLoading, auth]);
 
+  const openModal = (type, item = null) => {
+    setModalType(type);
+    setEditingItem(item);
+    setShowModal(true);
+  };
+
+  const closeModal = () => {
+    setShowModal(false);
+    setModalType('');
+    setEditingItem(null);
+  };
+
+  const getAlerts = () => {
+    const alerts = [];
+    
+    vehicles.forEach(v => {
+      if (v.nextMaintenance) {
+        const days = Math.ceil((new Date(v.nextMaintenance) - new Date()) / (1000 * 60 * 60 * 24));
+        if (days <= 7 && days >= 0) {
+          alerts.push({ type: 'warning', message: `Entretien véhicule ${v.immatriculation} dans ${days} jours` });
+        }
+      }
+    });
+
+    supplies.forEach(s => {
+      if (parseInt(s.quantity, 10) <= parseInt(s.minThreshold, 10)) {
+        alerts.push({ type: 'alert', message: `Stock faible: ${s.name} (${s.quantity} ${s.unit})` });
+      }
+    });
+
+    contracts.forEach(c => {
+      if (c.endDate) {
+        const days = Math.ceil((new Date(c.endDate) - new Date()) / (1000 * 60 * 60 * 24));
+        if (days <= 30 && days >= 0) {
+          alerts.push({ type: 'warning', message: `Contrat ${c.name} expire dans ${days} jours` });
+        }
+      }
+    });
+
+    return alerts;
+  };
+
+  const DashboardView = () => {
+    const alerts = getAlerts();
+    
+    return (
+      <div className="space-y-6">
+        <h2 className="text-2xl font-bold text-foreground">Tableau de Bord</h2>
+        
+        {alerts.length > 0 && (
+          <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4">
+            <div className="flex items-start">
+              <Bell className="w-5 h-5 text-yellow-600 mt-0.5 mr-2" />
+              <div>
+                <h3 className="font-semibold text-yellow-800 mb-2">Alertes et Notifications</h3>
+                <ul className="space-y-1">
+                  {alerts.map((alert, idx) => (
+                    <li key={idx} className="text-sm text-yellow-700">• {alert.message}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-primary font-medium">Parc Automobile</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{vehicles.length}</p>
+                </div>
+                <Car className="w-12 h-12 text-primary/70" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-green-600 font-medium">Fournitures</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{supplies.length}</p>
+                </div>
+                <Package className="w-12 h-12 text-green-400" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-purple-600 font-medium">Contrats Actifs</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{contracts.length}</p>
+                </div>
+                <FileText className="w-12 h-12 text-purple-400" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-orange-600 font-medium">Maintenances</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{maintenance.length}</p>
+                </div>
+                <Building className="w-12 h-12 text-orange-400" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-teal-600 font-medium">Équipements</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{equipment.length}</p>
+                </div>
+                <Clipboard className="w-12 h-12 text-teal-400" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-indigo-600 font-medium">Logistique</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{logistics.length}</p>
+                </div>
+                <Truck className="w-12 h-12 text-indigo-400" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  };
+
+  const VehiclesView = () => {
+    const filteredVehicles = vehicles.filter(v => 
+      v.immatriculation?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      v.marque?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Parc Automobile</h2>
+          <Button onClick={() => openModal('vehicle')} className="bg-primary hover:bg-primary/90">
+            <Plus className="w-5 h-5" />
+            Ajouter un véhicule
+          </Button>
+        </div>
+
+        <div className="mb-4">
+          <div className="relative">
+            <Search className="w-5 h-5 absolute left-3 top-3 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Rechercher par immatriculation ou marque..."
+              className="w-full pl-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="grid gap-4">
+          {filteredVehicles.map(vehicle => (
+            <Card key={vehicle.id}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg">{vehicle.immatriculation}</h3>
+                    <p className="text-muted-foreground">{vehicle.marque} {vehicle.modele}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                      <div><span className="font-medium">Année:</span> {vehicle.annee}</div>
+                      <div><span className="font-medium">Kilométrage:</span> {vehicle.kilometrage} km</div>
+                      <div><span className="font-medium">Affecté à:</span> {vehicle.affectation}</div>
+                      {vehicle.nextMaintenance && (
+                        <div><span className="font-medium">Prochain entretien:</span> {new Date(vehicle.nextMaintenance).toLocaleDateString()}</div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openModal('vehicle', vehicle)}>
+                      <Edit2 className="w-5 h-5 text-blue-600" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => setVehicles(vehicles.filter(v => v.id !== vehicle.id))}>
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const MaintenanceView = () => {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Entretien et Maintenance</h2>
+          <Button onClick={() => openModal('maintenance')} className="bg-orange-600 hover:bg-orange-700">
+            <Plus className="w-5 h-5" />
+            Nouvelle intervention
+          </Button>
+        </div>
+
+        <div className="grid gap-4">
+          {maintenance.map(item => (
+            <Card key={item.id}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg">{item.location}</h3>
+                    <p className="text-muted-foreground">{item.type}</p>
+                    <div className="mt-2 text-sm">
+                      <p><span className="font-medium">Date prévue:</span> {new Date(item.date).toLocaleDateString()}</p>
+                      <p><span className="font-medium">Prestataire:</span> {item.provider}</p>
+                      <p className="mt-1">{item.description}</p>
+                      <span className={`inline-block mt-2 px-2 py-1 rounded text-xs ${
+                        item.status === 'Terminé' ? 'bg-green-100 text-green-800' :
+                        item.status === 'En cours' ? 'bg-blue-100 text-blue-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {item.status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openModal('maintenance', item)}>
+                      <Edit2 className="w-5 h-5 text-blue-600" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => setMaintenance(maintenance.filter(m => m.id !== item.id))}>
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const SuppliesView = () => {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Fournitures de Bureau</h2>
+          <Button onClick={() => openModal('supply')} className="bg-green-600 hover:bg-green-700">
+            <Plus className="w-5 h-5" />
+            Ajouter une fourniture
+          </Button>
+        </div>
+
+        <div className="grid gap-4">
+          {supplies.map(supply => (
+            <Card key={supply.id}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg">{supply.name}</h3>
+                    <p className="text-muted-foreground">{supply.category}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                      <div>
+                        <span className="font-medium">Quantité:</span> 
+                        <span className={parseInt(supply.quantity, 10) <= parseInt(supply.minThreshold, 10) ? 'text-destructive font-bold' : ''}>
+                          {' '}{supply.quantity} {supply.unit}
+                        </span>
+                      </div>
+                      <div><span className="font-medium">Seuil min:</span> {supply.minThreshold} {supply.unit}</div>
+                      <div><span className="font-medium">Fournisseur:</span> {supply.supplier}</div>
+                      <div><span className="font-medium">Prix unitaire:</span> {supply.unitPrice} FCFA</div>
+                    </div>
+                    {parseInt(supply.quantity, 10) <= parseInt(supply.minThreshold, 10) && (
+                      <div className="mt-2 flex items-center gap-2 text-destructive text-sm">
+                        <AlertCircle className="w-4 h-4" />
+                        <span className="font-medium">Réapprovisionnement nécessaire</span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openModal('supply', supply)}>
+                      <Edit2 className="w-5 h-5 text-blue-600" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => setSupplies(supplies.filter(s => s.id !== supply.id))}>
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const EquipmentView = () => {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Équipements et Matériel</h2>
+          <Button onClick={() => openModal('equipment')} className="bg-teal-600 hover:bg-teal-700">
+            <Plus className="w-5 h-5" />
+            Ajouter un équipement
+          </Button>
+        </div>
+
+        <div className="grid gap-4">
+          {equipment.map(item => (
+            <Card key={item.id}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg">{item.name}</h3>
+                    <p className="text-muted-foreground">{item.category}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                      <div><span className="font-medium">N° Inventaire:</span> {item.inventoryNumber}</div>
+                      <div><span className="font-medium">Affecté à:</span> {item.assignedTo}</div>
+                      <div><span className="font-medium">Date d'acquisition:</span> {new Date(item.acquisitionDate).toLocaleDateString()}</div>
+                      <div><span className="font-medium">État:</span> {item.condition}</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openModal('equipment', item)}>
+                      <Edit2 className="w-5 h-5 text-blue-600" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => setEquipment(equipment.filter(e => e.id !== item.id))}>
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const ContractsView = () => {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Contrats Fournisseurs</h2>
+          <Button onClick={() => openModal('contract')} className="bg-purple-600 hover:bg-purple-700">
+            <Plus className="w-5 h-5" />
+            Nouveau contrat
+          </Button>
+        </div>
+
+        <div className="grid gap-4">
+          {contracts.map(contract => (
+            <Card key={contract.id}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg">{contract.name}</h3>
+                    <p className="text-muted-foreground">{contract.supplier}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                      <div><span className="font-medium">Type:</span> {contract.type}</div>
+                      <div><span className="font-medium">Montant:</span> {contract.amount} FCFA</div>
+                      <div><span className="font-medium">Début:</span> {new Date(contract.startDate).toLocaleDateString()}</div>
+                      <div><span className="font-medium">Fin:</span> {new Date(contract.endDate).toLocaleDateString()}</div>
+                    </div>
+                    <p className="mt-2 text-sm">{contract.description}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openModal('contract', contract)}>
+                      <Edit2 className="w-5 h-5 text-blue-600" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => setContracts(contracts.filter(c => c.id !== contract.id))}>
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const LogisticsView = () => {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Logistique Interne</h2>
+          <Button onClick={() => openModal('logistics')} className="bg-indigo-600 hover:bg-indigo-700">
+            <Plus className="w-5 h-5" />
+            Nouvelle demande
+          </Button>
+        </div>
+
+        <div className="grid gap-4">
+          {logistics.map(item => (
+            <Card key={item.id}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg">{item.type}</h3>
+                    <p className="text-muted-foreground">{item.requester}</p>
+                    <div className="mt-2 text-sm">
+                      <p><span className="font-medium">Date demandée:</span> {new Date(item.requestedDate).toLocaleDateString()}</p>
+                      <p className="mt-1">{item.description}</p>
+                      <span className={`inline-block mt-2 px-2 py-1 rounded text-xs ${
+                        item.status === 'Terminé' ? 'bg-green-100 text-green-800' :
+                        item.status === 'En cours' ? 'bg-blue-100 text-blue-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {item.status}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openModal('logistics', item)}>
+                      <Edit2 className="w-5 h-5 text-blue-600" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => setLogistics(logistics.filter(l => l.id !== item.id))}>
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const Modal = () => {
+    const [formData, setFormData] = useState(editingItem || {});
+
+    const handleSave = () => {
+      const newItem = {
+        ...formData,
+        id: editingItem?.id || Date.now().toString()
+      };
+
+      switch (modalType) {
+        case 'vehicle':
+          if (editingItem) {
+            setVehicles(vehicles.map(v => v.id === editingItem.id ? newItem : v));
+          } else {
+            setVehicles([...vehicles, newItem]);
+          }
+          break;
+        case 'maintenance':
+          if (editingItem) {
+            setMaintenance(maintenance.map(m => m.id === editingItem.id ? newItem : m));
+          } else {
+            setMaintenance([...maintenance, newItem]);
+          }
+          break;
+        case 'supply':
+          if (editingItem) {
+            setSupplies(supplies.map(s => s.id === editingItem.id ? newItem : s));
+          } else {
+            setSupplies([...supplies, newItem]);
+          }
+          break;
+        case 'equipment':
+          if (editingItem) {
+            setEquipment(equipment.map(e => e.id === editingItem.id ? newItem : e));
+          } else {
+            setEquipment([...equipment, newItem]);
+          }
+          break;
+        case 'contract':
+          if (editingItem) {
+            setContracts(contracts.map(c => c.id === editingItem.id ? newItem : c));
+          } else {
+            setContracts([...contracts, newItem]);
+          }
+          break;
+        case 'logistics':
+          if (editingItem) {
+            setLogistics(logistics.map(l => l.id === editingItem.id ? newItem : l));
+          } else {
+            setLogistics([...logistics, newItem]);
+          }
+          break;
+      }
+      closeModal();
+    };
+    
+    const handleSelectChange = (name, value) => {
+        setFormData({ ...formData, [name]: value });
+    };
+
+    const renderForm = () => {
+      switch (modalType) {
+        case 'vehicle':
+          return (
+            <>
+              <Input
+                type="text"
+                placeholder="Immatriculation"
+                className="mb-3"
+                value={formData.immatriculation || ''}
+                onChange={(e) => setFormData({...formData, immatriculation: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Marque"
+                className="mb-3"
+                value={formData.marque || ''}
+                onChange={(e) => setFormData({...formData, marque: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Modèle"
+                className="mb-3"
+                value={formData.modele || ''}
+                onChange={(e) => setFormData({...formData, modele: e.target.value})}
+              />
+              <Input
+                type="number"
+                placeholder="Année"
+                className="mb-3"
+                value={formData.annee || ''}
+                onChange={(e) => setFormData({...formData, annee: e.target.value})}
+              />
+              <Input
+                type="number"
+                placeholder="Kilométrage"
+                className="mb-3"
+                value={formData.kilometrage || ''}
+                onChange={(e) => setFormData({...formData, kilometrage: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Affecté à"
+                className="mb-3"
+                value={formData.affectation || ''}
+                onChange={(e) => setFormData({...formData, affectation: e.target.value})}
+              />
+              <Input
+                type="date"
+                placeholder="Prochain entretien"
+                className="mb-3"
+                value={formData.nextMaintenance || ''}
+                onChange={(e) => setFormData({...formData, nextMaintenance: e.target.value})}
+              />
+            </>
+          );
+        
+        case 'maintenance':
+          return (
+            <>
+              <Input
+                type="text"
+                placeholder="Lieu/Bâtiment"
+                className="mb-3"
+                value={formData.location || ''}
+                onChange={(e) => setFormData({...formData, location: e.target.value})}
+              />
+              <Select onValueChange={(value) => handleSelectChange('type', value)} value={formData.type || ''}>
+                <SelectTrigger className="mb-3"><SelectValue placeholder="Type d'intervention" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Plomberie">Plomberie</SelectItem>
+                  <SelectItem value="Électricité">Électricité</SelectItem>
+                  <SelectItem value="Climatisation">Climatisation</SelectItem>
+                  <SelectItem value="Peinture">Peinture</SelectItem>
+                  <SelectItem value="Autre">Autre</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                type="date"
+                placeholder="Date prévue"
+                className="mb-3"
+                value={formData.date || ''}
+                onChange={(e) => setFormData({...formData, date: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Prestataire"
+                className="mb-3"
+                value={formData.provider || ''}
+                onChange={(e) => setFormData({...formData, provider: e.target.value})}
+              />
+              <Textarea
+                placeholder="Description"
+                className="mb-3"
+                rows={3}
+                value={formData.description || ''}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+              />
+              <Select onValueChange={(value) => handleSelectChange('status', value)} value={formData.status || 'Planifié'}>
+                <SelectTrigger className="mb-3"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Planifié">Planifié</SelectItem>
+                  <SelectItem value="En cours">En cours</SelectItem>
+                  <SelectItem value="Terminé">Terminé</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          );
+
+        case 'supply':
+          return (
+            <>
+              <Input
+                type="text"
+                placeholder="Nom de la fourniture"
+                className="mb-3"
+                value={formData.name || ''}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+              />
+              <Select onValueChange={(value) => handleSelectChange('category', value)} value={formData.category || ''}>
+                <SelectTrigger className="mb-3"><SelectValue placeholder="Catégorie" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Papeterie">Papeterie</SelectItem>
+                  <SelectItem value="Informatique">Informatique</SelectItem>
+                  <SelectItem value="Consommables">Consommables</SelectItem>
+                  <SelectItem value="Autre">Autre</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                type="number"
+                placeholder="Quantité"
+                className="mb-3"
+                value={formData.quantity || ''}
+                onChange={(e) => setFormData({...formData, quantity: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Unité (pcs, boîtes, etc.)"
+                className="mb-3"
+                value={formData.unit || ''}
+                onChange={(e) => setFormData({...formData, unit: e.target.value})}
+              />
+              <Input
+                type="number"
+                placeholder="Seuil minimum"
+                className="mb-3"
+                value={formData.minThreshold || ''}
+                onChange={(e) => setFormData({...formData, minThreshold: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Fournisseur"
+                className="mb-3"
+                value={formData.supplier || ''}
+                onChange={(e) => setFormData({...formData, supplier: e.target.value})}
+              />
+              <Input
+                type="number"
+                placeholder="Prix unitaire (FCFA)"
+                className="mb-3"
+                value={formData.unitPrice || ''}
+                onChange={(e) => setFormData({...formData, unitPrice: e.target.value})}
+              />
+            </>
+          );
+
+        case 'equipment':
+          return (
+            <>
+              <Input
+                type="text"
+                placeholder="Nom de l'équipement"
+                className="mb-3"
+                value={formData.name || ''}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Catégorie"
+                className="mb-3"
+                value={formData.category || ''}
+                onChange={(e) => setFormData({...formData, category: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="N° Inventaire"
+                className="mb-3"
+                value={formData.inventoryNumber || ''}
+                onChange={(e) => setFormData({...formData, inventoryNumber: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Affecté à"
+                className="mb-3"
+                value={formData.assignedTo || ''}
+                onChange={(e) => setFormData({...formData, assignedTo: e.target.value})}
+              />
+              <Input
+                type="date"
+                placeholder="Date d'acquisition"
+                className="mb-3"
+                value={formData.acquisitionDate || ''}
+                onChange={(e) => setFormData({...formData, acquisitionDate: e.target.value})}
+              />
+              <Select onValueChange={(value) => handleSelectChange('condition', value)} value={formData.condition || 'Bon'}>
+                <SelectTrigger className="mb-3"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Excellent">Excellent</SelectItem>
+                  <SelectItem value="Bon">Bon</SelectItem>
+                  <SelectItem value="Moyen">Moyen</SelectItem>
+                  <SelectItem value="À remplacer">À remplacer</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          );
+
+        case 'contract':
+          return (
+            <>
+              <Input
+                type="text"
+                placeholder="Nom du contrat"
+                className="mb-3"
+                value={formData.name || ''}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Fournisseur"
+                className="mb-3"
+                value={formData.supplier || ''}
+                onChange={(e) => setFormData({...formData, supplier: e.target.value})}
+              />
+              <Select onValueChange={(value) => handleSelectChange('type', value)} value={formData.type || ''}>
+                <SelectTrigger className="mb-3"><SelectValue placeholder="Type de contrat" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Maintenance">Maintenance</SelectItem>
+                  <SelectItem value="Fournitures">Fournitures</SelectItem>
+                  <SelectItem value="Services">Services</SelectItem>
+                  <SelectItem value="Autre">Autre</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                type="number"
+                placeholder="Montant (FCFA)"
+                className="mb-3"
+                value={formData.amount || ''}
+                onChange={(e) => setFormData({...formData, amount: e.target.value})}
+              />
+              <Input
+                type="date"
+                placeholder="Date de début"
+                className="mb-3"
+                value={formData.startDate || ''}
+                onChange={(e) => setFormData({...formData, startDate: e.target.value})}
+              />
+              <Input
+                type="date"
+                placeholder="Date de fin"
+                className="mb-3"
+                value={formData.endDate || ''}
+                onChange={(e) => setFormData({...formData, endDate: e.target.value})}
+              />
+              <Textarea
+                placeholder="Description"
+                className="mb-3"
+                rows={3}
+                value={formData.description || ''}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+              />
+            </>
+          );
+
+        case 'logistics':
+          return (
+            <>
+              <Select onValueChange={(value) => handleSelectChange('type', value)} value={formData.type || ''}>
+                <SelectTrigger className="mb-3"><SelectValue placeholder="Type de demande" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Déménagement">Déménagement</SelectItem>
+                  <SelectItem value="Réservation salle">Réservation salle</SelectItem>
+                  <SelectItem value="Mission">Mission</SelectItem>
+                  <SelectItem value="Courrier">Courrier</SelectItem>
+                  <SelectItem value="Autre">Autre</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                type="text"
+                placeholder="Demandeur"
+                className="mb-3"
+                value={formData.requester || ''}
+                onChange={(e) => setFormData({...formData, requester: e.target.value})}
+              />
+              <Input
+                type="date"
+                placeholder="Date demandée"
+                className="mb-3"
+                value={formData.requestedDate || ''}
+                onChange={(e) => setFormData({...formData, requestedDate: e.target.value})}
+              />
+              <Textarea
+                placeholder="Description de la demande"
+                className="mb-3"
+                rows={3}
+                value={formData.description || ''}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+              />
+              <Select onValueChange={(value) => handleSelectChange('status', value)} value={formData.status || 'En attente'}>
+                <SelectTrigger className="mb-3"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="En attente">En attente</SelectItem>
+                  <SelectItem value="En cours">En cours</SelectItem>
+                  <SelectItem value="Terminé">Terminé</SelectItem>
+                </SelectContent>
+              </Select>
+            </>
+          );
+
+        default:
+          return null;
+      }
+    };
+
+    return (
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+          <DialogContent className="max-w-md w-full max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                  <DialogTitle>{editingItem ? 'Modifier' : 'Ajouter'}</DialogTitle>
+              </DialogHeader>
+              <div>
+                  {renderForm()}
+                  <DialogFooter className="flex gap-2 mt-4">
+                      <Button onClick={handleSave} className="flex-1">
+                          <Check className="w-5 h-5" />
+                          Enregistrer
+                      </Button>
+                      <Button onClick={closeModal} variant="outline" className="flex-1">
+                          <X className="w-5 h-5" />
+                          Annuler
+                      </Button>
+                  </DialogFooter>
+              </div>
+          </DialogContent>
+      </Dialog>
+    );
+  };
+  
   if (isUserLoading) {
     return <div className="flex items-center justify-center min-h-screen">Chargement...</div>;
   }
@@ -165,24 +909,51 @@ export default function Home() {
   }
 
   return (
-    <main className="container mx-auto p-4 md:p-8">
-      <h1 className="text-3xl font-bold mb-6">Tableau de Bord des Ressources</h1>
-      <Tabs defaultValue="printers">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="printers">
-            <Printer className="mr-2" /> Imprimantes
-          </TabsTrigger>
-          <TabsTrigger value="renovations">
-            <Building className="mr-2" /> Rénovations
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="printers" className="mt-6">
-          <PrinterUsersList />
-        </TabsContent>
-        <TabsContent value="renovations" className="mt-6">
-          <RenovationProjectsList />
-        </TabsContent>
-      </Tabs>
-    </main>
+    <div className="min-h-screen bg-background">
+      <div className="bg-primary text-primary-foreground p-4 shadow-lg">
+        <h1 className="text-2xl font-bold">Gestion des Moyens Généraux</h1>
+        <p className="text-primary-foreground/80 text-sm mt-1">Système de gestion centralisée</p>
+      </div>
+
+      <div className="flex flex-col md:flex-row">
+        <div className="md:w-64 bg-card shadow-lg">
+          <nav className="p-4 space-y-2">
+            {[
+              { id: 'dashboard', label: 'Tableau de bord', icon: Calendar },
+              { id: 'vehicles', label: 'Parc Automobile', icon: Car },
+              { id: 'maintenance', label: 'Maintenance', icon: Building },
+              { id: 'supplies', label: 'Fournitures', icon: Package },
+              { id: 'equipment', label: 'Équipements', icon: Clipboard },
+              { id: 'contracts', label: 'Contrats', icon: FileText },
+              { id: 'logistics', label: 'Logistique', icon: Truck }
+            ].map(({ id, label, icon: Icon }) => (
+              <Button
+                key={id}
+                variant={activeTab === id ? 'default' : 'ghost'}
+                onClick={() => setActiveTab(id)}
+                className="w-full justify-start gap-3 px-4 py-3"
+              >
+                <Icon className="w-5 h-5" />
+                <span className="font-medium">{label}</span>
+              </Button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex-1 p-6">
+          {activeTab === 'dashboard' && <DashboardView />}
+          {activeTab === 'vehicles' && <VehiclesView />}
+          {activeTab === 'maintenance' && <MaintenanceView />}
+          {activeTab === 'supplies' && <SuppliesView />}
+          {activeTab === 'equipment' && <EquipmentView />}
+          {activeTab === 'contracts' && <ContractsView />}
+          {activeTab === 'logistics' && <LogisticsView />}
+        </div>
+      </div>
+
+      <Modal />
+    </div>
   );
-}
+};
+
+export default MoyensGenerauxApp;
