@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useUser, useAuth } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const MoyensGenerauxApp = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -309,32 +310,41 @@ const MoyensGenerauxApp = () => {
           </Button>
         </div>
 
-        <div className="grid gap-4">
-          {consumables.map(consumable => (
-            <Card key={consumable.id}>
-              <CardContent className="p-4">
-                <div className="flex justify-between items-start">
-                  <div className="flex-1">
-                    <h3 className="font-bold text-lg">{consumable.name}</h3>
-                    <p className="text-muted-foreground">{consumable.fonction}</p>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                      <div><span className="font-medium">Imprimante:</span> {consumable.imprimante}</div>
-                      <div><span className="font-medium">Cartouche:</span> {consumable.cartouche}</div>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => openModal('consumable', consumable)}>
-                      <Edit2 className="w-5 h-5 text-blue-600" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => setConsumables(consumables.filter(s => s.id !== consumable.id))}>
-                      <Trash2 className="w-5 h-5 text-red-600" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Service</TableHead>
+                  <TableHead>Utilisateur</TableHead>
+                  <TableHead>Imprimante</TableHead>
+                  <TableHead>Cartouche</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {consumables.map(consumable => (
+                  <TableRow key={consumable.id}>
+                    <TableCell>{consumable.service}</TableCell>
+                    <TableCell>{consumable.user}</TableCell>
+                    <TableCell>{consumable.printer}</TableCell>
+                    <TableCell>{consumable.cartridge}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-2 justify-end">
+                        <Button variant="ghost" size="icon" onClick={() => openModal('consumable', consumable)}>
+                          <Edit2 className="w-5 h-5 text-blue-600" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => setConsumables(consumables.filter(s => s.id !== consumable.id))}>
+                          <Trash2 className="w-5 h-5 text-red-600" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     );
   };
@@ -648,31 +658,31 @@ const MoyensGenerauxApp = () => {
             <>
               <Input
                 type="text"
-                placeholder="Nom & Prénoms"
+                placeholder="Service"
                 className="mb-3"
-                value={formData.name || ''}
-                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                value={formData.service || ''}
+                onChange={(e) => setFormData({...formData, service: e.target.value})}
               />
               <Input
                 type="text"
-                placeholder="Fonction"
+                placeholder="Utilisateur"
                 className="mb-3"
-                value={formData.fonction || ''}
-                onChange={(e) => setFormData({...formData, fonction: e.target.value})}
+                value={formData.user || ''}
+                onChange={(e) => setFormData({...formData, user: e.target.value})}
               />
               <Input
                 type="text"
                 placeholder="Imprimante"
                 className="mb-3"
-                value={formData.imprimante || ''}
-                onChange={(e) => setFormData({...formData, imprimante: e.target.value})}
+                value={formData.printer || ''}
+                onChange={(e) => setFormData({...formData, printer: e.target.value})}
               />
               <Input
                 type="text"
                 placeholder="Cartouche"
                 className="mb-3"
-                value={formData.cartouche || ''}
-                onChange={(e) => setFormData({...formData, cartouche: e.target.value})}
+                value={formData.cartridge || ''}
+                onChange={(e) => setFormData({...formData, cartridge: e.target.value})}
               />
             </>
           );
@@ -915,3 +925,5 @@ const MoyensGenerauxApp = () => {
 };
 
 export default MoyensGenerauxApp;
+
+    
