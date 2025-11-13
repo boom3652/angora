@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell } from 'lucide-react';
+import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,7 +15,7 @@ const MoyensGenerauxApp = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [vehicles, setVehicles] = useState([]);
   const [maintenance, setMaintenance] = useState([]);
-  const [supplies, setSupplies] = useState([]);
+  const [consumables, setConsumables] = useState([]);
   const [equipment, setEquipment] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [logistics, setLogistics] = useState([]);
@@ -34,7 +34,7 @@ const MoyensGenerauxApp = () => {
             const data = JSON.parse(savedData);
             setVehicles(data.vehicles || []);
             setMaintenance(data.maintenance || []);
-            setSupplies(data.supplies || []);
+            setConsumables(data.consumables || []);
             setEquipment(data.equipment || []);
             setContracts(data.contracts || []);
             setLogistics(data.logistics || []);
@@ -44,10 +44,10 @@ const MoyensGenerauxApp = () => {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-        const data = { vehicles, maintenance, supplies, equipment, contracts, logistics };
+        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics };
         localStorage.setItem('moyensGenerauxData', JSON.stringify(data));
     }
-  }, [vehicles, maintenance, supplies, equipment, contracts, logistics]);
+  }, [vehicles, maintenance, consumables, equipment, contracts, logistics]);
 
   useEffect(() => {
     if (!user && !isUserLoading && auth) {
@@ -76,12 +76,6 @@ const MoyensGenerauxApp = () => {
         if (days <= 7 && days >= 0) {
           alerts.push({ type: 'warning', message: `Entretien véhicule ${v.immatriculation} dans ${days} jours` });
         }
-      }
-    });
-
-    supplies.forEach(s => {
-      if (parseInt(s.quantity, 10) <= parseInt(s.minThreshold, 10)) {
-        alerts.push({ type: 'alert', message: `Stock faible: ${s.name} (${s.quantity} ${s.unit})` });
       }
     });
 
@@ -136,10 +130,10 @@ const MoyensGenerauxApp = () => {
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-green-600 font-medium">Fournitures</p>
-                  <p className="text-3xl font-bold text-foreground mt-2">{supplies.length}</p>
+                  <p className="text-sm text-green-600 font-medium">Consommables</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{consumables.length}</p>
                 </div>
-                <Package className="w-12 h-12 text-green-400" />
+                <Printer className="w-12 h-12 text-green-400" />
               </div>
             </CardContent>
           </Card>
@@ -304,48 +298,35 @@ const MoyensGenerauxApp = () => {
     );
   };
 
-  const SuppliesView = () => {
+  const ConsumablesView = () => {
     return (
       <div>
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-foreground">Fournitures de Bureau</h2>
-          <Button onClick={() => openModal('supply')} className="bg-green-600 hover:bg-green-700">
+          <h2 className="text-2xl font-bold text-foreground">Consommables</h2>
+          <Button onClick={() => openModal('consumable')} className="bg-green-600 hover:bg-green-700">
             <Plus className="w-5 h-5" />
-            Ajouter une fourniture
+            Ajouter un consommable
           </Button>
         </div>
 
         <div className="grid gap-4">
-          {supplies.map(supply => (
-            <Card key={supply.id}>
+          {consumables.map(consumable => (
+            <Card key={consumable.id}>
               <CardContent className="p-4">
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
-                    <h3 className="font-bold text-lg">{supply.name}</h3>
-                    <p className="text-muted-foreground">{supply.category}</p>
+                    <h3 className="font-bold text-lg">{consumable.name}</h3>
+                    <p className="text-muted-foreground">{consumable.fonction}</p>
                     <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                      <div>
-                        <span className="font-medium">Quantité:</span> 
-                        <span className={parseInt(supply.quantity, 10) <= parseInt(supply.minThreshold, 10) ? 'text-destructive font-bold' : ''}>
-                          {' '}{supply.quantity} {supply.unit}
-                        </span>
-                      </div>
-                      <div><span className="font-medium">Seuil min:</span> {supply.minThreshold} {supply.unit}</div>
-                      <div><span className="font-medium">Fournisseur:</span> {supply.supplier}</div>
-                      <div><span className="font-medium">Prix unitaire:</span> {supply.unitPrice} FCFA</div>
+                      <div><span className="font-medium">Imprimante:</span> {consumable.imprimante}</div>
+                      <div><span className="font-medium">Cartouche:</span> {consumable.cartouche}</div>
                     </div>
-                    {parseInt(supply.quantity, 10) <= parseInt(supply.minThreshold, 10) && (
-                      <div className="mt-2 flex items-center gap-2 text-destructive text-sm">
-                        <AlertCircle className="w-4 h-4" />
-                        <span className="font-medium">Réapprovisionnement nécessaire</span>
-                      </div>
-                    )}
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => openModal('supply', supply)}>
+                    <Button variant="ghost" size="icon" onClick={() => openModal('consumable', consumable)}>
                       <Edit2 className="w-5 h-5 text-blue-600" />
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => setSupplies(supplies.filter(s => s.id !== supply.id))}>
+                    <Button variant="ghost" size="icon" onClick={() => setConsumables(consumables.filter(s => s.id !== consumable.id))}>
                       <Trash2 className="w-5 h-5 text-red-600" />
                     </Button>
                   </div>
@@ -517,11 +498,11 @@ const MoyensGenerauxApp = () => {
             setMaintenance([...maintenance, newItem]);
           }
           break;
-        case 'supply':
+        case 'consumable':
           if (editingItem) {
-            setSupplies(supplies.map(s => s.id === editingItem.id ? newItem : s));
+            setConsumables(consumables.map(s => s.id === editingItem.id ? newItem : s));
           } else {
-            setSupplies([...supplies, newItem]);
+            setConsumables([...consumables, newItem]);
           }
           break;
         case 'equipment':
@@ -662,59 +643,36 @@ const MoyensGenerauxApp = () => {
             </>
           );
 
-        case 'supply':
+        case 'consumable':
           return (
             <>
               <Input
                 type="text"
-                placeholder="Nom de la fourniture"
+                placeholder="Nom & Prénoms"
                 className="mb-3"
                 value={formData.name || ''}
                 onChange={(e) => setFormData({...formData, name: e.target.value})}
               />
-              <Select onValueChange={(value) => handleSelectChange('category', value)} value={formData.category || ''}>
-                <SelectTrigger className="mb-3"><SelectValue placeholder="Catégorie" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Papeterie">Papeterie</SelectItem>
-                  <SelectItem value="Informatique">Informatique</SelectItem>
-                  <SelectItem value="Consommables">Consommables</SelectItem>
-                  <SelectItem value="Autre">Autre</SelectItem>
-                </SelectContent>
-              </Select>
               <Input
-                type="number"
-                placeholder="Quantité"
+                type="text"
+                placeholder="Fonction"
                 className="mb-3"
-                value={formData.quantity || ''}
-                onChange={(e) => setFormData({...formData, quantity: e.target.value})}
+                value={formData.fonction || ''}
+                onChange={(e) => setFormData({...formData, fonction: e.target.value})}
               />
               <Input
                 type="text"
-                placeholder="Unité (pcs, boîtes, etc.)"
+                placeholder="Imprimante"
                 className="mb-3"
-                value={formData.unit || ''}
-                onChange={(e) => setFormData({...formData, unit: e.target.value})}
-              />
-              <Input
-                type="number"
-                placeholder="Seuil minimum"
-                className="mb-3"
-                value={formData.minThreshold || ''}
-                onChange={(e) => setFormData({...formData, minThreshold: e.target.value})}
+                value={formData.imprimante || ''}
+                onChange={(e) => setFormData({...formData, imprimante: e.target.value})}
               />
               <Input
                 type="text"
-                placeholder="Fournisseur"
+                placeholder="Cartouche"
                 className="mb-3"
-                value={formData.supplier || ''}
-                onChange={(e) => setFormData({...formData, supplier: e.target.value})}
-              />
-              <Input
-                type="number"
-                placeholder="Prix unitaire (FCFA)"
-                className="mb-3"
-                value={formData.unitPrice || ''}
-                onChange={(e) => setFormData({...formData, unitPrice: e.target.value})}
+                value={formData.cartouche || ''}
+                onChange={(e) => setFormData({...formData, cartouche: e.target.value})}
               />
             </>
           );
@@ -922,7 +880,7 @@ const MoyensGenerauxApp = () => {
               { id: 'dashboard', label: 'Tableau de bord', icon: Calendar },
               { id: 'vehicles', label: 'Parc Automobile', icon: Car },
               { id: 'maintenance', label: 'Maintenance', icon: Building },
-              { id: 'supplies', label: 'Fournitures', icon: Package },
+              { id: 'consumables', label: 'Consommable', icon: Printer },
               { id: 'equipment', label: 'Équipements', icon: Clipboard },
               { id: 'contracts', label: 'Contrats', icon: FileText },
               { id: 'logistics', label: 'Logistique', icon: Truck }
@@ -944,7 +902,7 @@ const MoyensGenerauxApp = () => {
           {activeTab === 'dashboard' && <DashboardView />}
           {activeTab === 'vehicles' && <VehiclesView />}
           {activeTab === 'maintenance' && <MaintenanceView />}
-          {activeTab === 'supplies' && <SuppliesView />}
+          {activeTab === 'consumables' && <ConsumablesView />}
           {activeTab === 'equipment' && <EquipmentView />}
           {activeTab === 'contracts' && <ContractsView />}
           {activeTab === 'logistics' && <LogisticsView />}
