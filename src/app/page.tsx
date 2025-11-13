@@ -2,7 +2,7 @@
 
 import { useMemo, useEffect } from 'react';
 import { collection } from 'firebase/firestore';
-import { useCollection, useFirestore, useUser, useAuth } from '@/firebase';
+import { useCollection, useFirestore, useUser, useAuth, useMemoFirebase } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -24,11 +24,11 @@ function PrinterUsersList() {
   const firestore = useFirestore();
   const { user } = useUser();
 
-  const printerUsersQuery = useMemo(
+  const printerUsersQuery = useMemoFirebase(
     () => (user ? collection(firestore, 'printerUsers') : null),
     [firestore, user]
   );
-  const printersQuery = useMemo(
+  const printersQuery = useMemoFirebase(
     () => (user ? collection(firestore, 'printers') : null),
     [firestore, user]
   );
@@ -100,7 +100,7 @@ function PrinterUsersList() {
 function RenovationProjectsList() {
   const firestore = useFirestore();
   const { user } = useUser();
-  const renovationProjectsQuery = useMemo(
+  const renovationProjectsQuery = useMemoFirebase(
     () => (user ? collection(firestore, 'renovationProjects') : null),
     [firestore, user]
   );
