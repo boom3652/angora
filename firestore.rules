@@ -1,0 +1,96 @@
+/**
+ * @fileoverview Firestore Security Rules for Printer Management App
+ *
+ * Core Philosophy:
+ * This ruleset enforces a basic level of security, providing access to all users.
+ * It allows full CRUD (Create, Read, Update, Delete) operations on all entities without
+ * any access restrictions. This configuration is suitable for prototyping and testing purposes.
+ *
+ * Data Structure:
+ * The Firestore database consists of three top-level collections:
+ * - /printerUsers/{printerUserId}: Stores information about printer users.
+ * - /printers/{printerId}: Stores information about printers.
+ * - /renovationProjects/{renovationProjectId}: Stores information about renovation projects.
+ *
+ * Key Security Decisions:
+ * - Unrestricted Access: All users have full CRUD access to all collections. This is intended
+ *   for prototyping and should be tightened in a production environment.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Manages access to printer user data.
+     * @path /printerUsers/{printerUserId}
+     * @allow (create) Any authenticated user can create a printer user.
+     * @deny (create) No condition will deny creation in this prototype.
+     * @allow (get) Any authenticated user can retrieve a printer user.
+     * @deny (get) No condition will deny retrieval in this prototype.
+     * @allow (list) Any authenticated user can list printer users.
+     * @deny (list) No condition will deny listing in this prototype.
+     * @allow (update) Any authenticated user can update a printer user.
+     * @deny (update) No condition will deny updates in this prototype.
+     * @allow (delete) Any authenticated user can delete a printer user.
+     * @deny (delete) No condition will deny deletion in this prototype.
+     * @principle Allows unrestricted CRUD operations for prototyping.
+     */
+    match /printerUsers/{printerUserId} {
+      allow create: if isSignedIn();
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
+    }
+
+    /**
+     * @description Manages access to printer data.
+     * @path /printers/{printerId}
+     * @allow (create) Any authenticated user can create a printer.
+     * @deny (create) No condition will deny creation in this prototype.
+     * @allow (get) Any authenticated user can retrieve a printer.
+     * @deny (get) No condition will deny retrieval in this prototype.
+     * @allow (list) Any authenticated user can list printers.
+     * @deny (list) No condition will deny listing in this prototype.
+     * @allow (update) Any authenticated user can update a printer.
+     * @deny (update) No condition will deny updates in this prototype.
+     * @allow (delete) Any authenticated user can delete a printer.
+     * @deny (delete) No condition will deny deletion in this prototype.
+     * @principle Allows unrestricted CRUD operations for prototyping.
+     */
+    match /printers/{printerId} {
+      allow create: if isSignedIn();
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
+    }
+
+    /**
+     * @description Manages access to renovation project data.
+     * @path /renovationProjects/{renovationProjectId}
+     * @allow (create) Any authenticated user can create a renovation project.
+     * @deny (create) No condition will deny creation in this prototype.
+     * @allow (get) Any authenticated user can retrieve a renovation project.
+     * @deny (get) No condition will deny retrieval in this prototype.
+     * @allow (list) Any authenticated user can list renovation projects.
+     * @deny (list) No condition will deny listing in this prototype.
+     * @allow (update) Any authenticated user can update a renovation project.
+     * @deny (update) No condition will deny updates in this prototype.
+     * @allow (delete) Any authenticated user can delete a renovation project.
+     * @deny (delete) No condition will deny deletion in this prototype.
+     * @principle Allows unrestricted CRUD operations for prototyping.
+     */
+    match /renovationProjects/{renovationProjectId} {
+      allow create: if isSignedIn();
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+  }
+}

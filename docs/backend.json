@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "PrinterUser": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PrinterUser",
+      "type": "object",
+      "description": "Represents a user who utilizes a printer.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PrinterUser entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the user."
+        },
+        "department": {
+          "type": "string",
+          "description": "The department the user belongs to."
+        },
+        "printerId": {
+          "type": "string",
+          "description": "Reference to the Printer used by the user. (Relationship: PrinterUser 1:1 Printer)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "department",
+        "printerId"
+      ]
+    },
+    "Printer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Printer",
+      "type": "object",
+      "description": "Represents a printer and its associated information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Printer entity."
+        },
+        "model": {
+          "type": "string",
+          "description": "The model name of the printer."
+        },
+        "cartridgeNumber": {
+          "type": "string",
+          "description": "The cartridge number used by the printer."
+        }
+      },
+      "required": [
+        "id",
+        "model",
+        "cartridgeNumber"
+      ]
+    },
+    "RenovationProject": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RenovationProject",
+      "type": "object",
+      "description": "Represents a renovation project with start and end dates.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RenovationProject entity."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the renovation project."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "The start date of the renovation project.",
+          "format": "date-time"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "The end date of the renovation project.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "startDate",
+        "endDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/printerUsers/{printerUserId}",
+        "definition": {
+          "entityName": "PrinterUser",
+          "schema": {
+            "$ref": "#/backend/entities/PrinterUser"
+          },
+          "description": "Stores information about printer users.",
+          "params": [
+            {
+              "name": "printerUserId",
+              "description": "The unique identifier of the printer user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/printers/{printerId}",
+        "definition": {
+          "entityName": "Printer",
+          "schema": {
+            "$ref": "#/backend/entities/Printer"
+          },
+          "description": "Stores information about printers.",
+          "params": [
+            {
+              "name": "printerId",
+              "description": "The unique identifier of the printer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/renovationProjects/{renovationProjectId}",
+        "definition": {
+          "entityName": "RenovationProject",
+          "schema": {
+            "$ref": "#/backend/entities/RenovationProject"
+          },
+          "description": "Stores information about renovation projects.",
+          "params": [
+            {
+              "name": "renovationProjectId",
+              "description": "The unique identifier of the renovation project."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to manage printer users, printers, and renovation projects. It prioritizes simplicity and clarity for task management within the application. Authorization Independence is achieved by relying solely on path-based ownership. The structure is segregated into separate collections for each entity type, ensuring a homogeneous security posture. This approach simplifies security rules and enhances debuggability.\n\nQAPs (Rules are not Filters): The segregated structure enables secure list operations. Each collection can have its own security rules that govern access to all documents within that collection. For example, listing all printer users may be restricted to administrators."
+  }
+}
