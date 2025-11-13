@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
+import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'Générateur de Tâches',
-  description: "Générez des sous-tâches détaillées, des plannings et des ressources nécessaires à partir d'une simple description.",
+  title: 'Gestionnaire de Ressources de Bureau',
+  description: 'Gérez les imprimantes, les utilisateurs et les projets de rénovation.',
 };
 
 export default function RootLayout({
@@ -23,7 +24,9 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        {children}
+        <FirebaseClientProvider>
+          {children}
+        </FirebaseClientProvider>
         <Toaster />
       </body>
     </html>
