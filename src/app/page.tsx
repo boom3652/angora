@@ -315,8 +315,8 @@ const MoyensGenerauxApp = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Service</TableHead>
-                  <TableHead>Utilisateur</TableHead>
+                  <TableHead>Nom &amp; Prénoms</TableHead>
+                  <TableHead>Fonction</TableHead>
                   <TableHead>Imprimante</TableHead>
                   <TableHead>Cartouche</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -325,10 +325,10 @@ const MoyensGenerauxApp = () => {
               <TableBody>
                 {consumables.map(consumable => (
                   <TableRow key={consumable.id}>
-                    <TableCell>{consumable.service}</TableCell>
-                    <TableCell>{consumable.user}</TableCell>
-                    <TableCell>{consumable.printer}</TableCell>
-                    <TableCell>{consumable.cartridge}</TableCell>
+                    <TableCell>{consumable.nomPrenoms}</TableCell>
+                    <TableCell>{consumable.fonction}</TableCell>
+                    <TableCell>{consumable.imprimante}</TableCell>
+                    <TableCell>{consumable.cartouche}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-2 justify-end">
                         <Button variant="ghost" size="icon" onClick={() => openModal('consumable', consumable)}>
@@ -658,31 +658,31 @@ const MoyensGenerauxApp = () => {
             <>
               <Input
                 type="text"
-                placeholder="Service"
+                placeholder="Nom & Prénoms"
                 className="mb-3"
-                value={formData.service || ''}
-                onChange={(e) => setFormData({...formData, service: e.target.value})}
+                value={formData.nomPrenoms || ''}
+                onChange={(e) => setFormData({...formData, nomPrenoms: e.target.value})}
               />
               <Input
                 type="text"
-                placeholder="Utilisateur"
+                placeholder="Fonction"
                 className="mb-3"
-                value={formData.user || ''}
-                onChange={(e) => setFormData({...formData, user: e.target.value})}
+                value={formData.fonction || ''}
+                onChange={(e) => setFormData({...formData, fonction: e.target.value})}
               />
               <Input
                 type="text"
                 placeholder="Imprimante"
                 className="mb-3"
-                value={formData.printer || ''}
-                onChange={(e) => setFormData({...formData, printer: e.target.value})}
+                value={formData.imprimante || ''}
+                onChange={(e) => setFormData({...formData, imprimante: e.target.value})}
               />
               <Input
                 type="text"
                 placeholder="Cartouche"
                 className="mb-3"
-                value={formData.cartridge || ''}
-                onChange={(e) => setFormData({...formData, cartridge: e.target.value})}
+                value={formData.cartouche || ''}
+                onChange={(e) => setFormData({...formData, cartouche: e.target.value})}
               />
             </>
           );
