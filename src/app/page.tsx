@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
-import { collection, query, getDocs, doc } from 'firebase/firestore';
-import { useCollection, useFirestore, useUser } from '@/firebase';
+import { useMemo, useEffect } from 'react';
+import { collection } from 'firebase/firestore';
+import { useCollection, useFirestore, useUser, useAuth } from '@/firebase';
+import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -147,6 +148,13 @@ function RenovationProjectsList() {
 
 export default function Home() {
   const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+
+  useEffect(() => {
+    if (!user && !isUserLoading) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
 
   if (isUserLoading) {
     return <div className="flex items-center justify-center min-h-screen">Chargement...</div>;
