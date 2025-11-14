@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, Mail } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, Mail, Archive as ArchiveIcon } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,10 +22,12 @@ const MoyensGenerauxApp = () => {
   const [contracts, setContracts] = useState([]);
   const [logistics, setLogistics] = useState([]);
   const [courrier, setCourrier] = useState([]);
+  const [archives, setArchives] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('');
   const [editingItem, setEditingItem] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const fileInputRef = useRef(null);
 
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -42,16 +44,17 @@ const MoyensGenerauxApp = () => {
             setContracts(data.contracts || []);
             setLogistics(data.logistics || []);
             setCourrier(data.courrier || []);
+            setArchives(data.archives || []);
         }
     }
   }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics, courrier };
+        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics, courrier, archives };
         localStorage.setItem('moyensGenerauxData', JSON.stringify(data));
     }
-  }, [vehicles, maintenance, consumables, equipment, contracts, logistics, courrier]);
+  }, [vehicles, maintenance, consumables, equipment, contracts, logistics, courrier, archives]);
 
   useEffect(() => {
     if (!user && !isUserLoading && auth) {
@@ -193,6 +196,17 @@ const MoyensGenerauxApp = () => {
                   <p className="text-3xl font-bold text-foreground mt-2">{courrier.length}</p>
                 </div>
                 <Mail className="w-12 h-12 text-cyan-400" />
+              </div>
+            </CardContent>
+          </Card>
+           <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-rose-600 font-medium">Archives</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{archives.length}</p>
+                </div>
+                <ArchiveIcon className="w-12 h-12 text-rose-400" />
               </div>
             </CardContent>
           </Card>
@@ -666,6 +680,87 @@ const MoyensGenerauxApp = () => {
       </div>
     );
   };
+  
+  const ArchiveView = () => {
+    const handleFileChange = (event) => {
+        const files = Array.from(event.target.files);
+        const newArchives = files.map(file => ({
+            id: `${file.name}-${file.lastModified}`,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            date: new Date().toISOString()
+        }));
+        setArchives(prev => [...prev, ...newArchives]);
+    };
+
+    const handleUploadClick = () => {
+        fileInputRef.current.click();
+    };
+    
+    const formatFileSize = (bytes) => {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    };
+
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Gestion des Archives</h2>
+          <Button onClick={handleUploadClick} className="bg-rose-600 hover:bg-rose-700">
+            <Plus className="w-5 h-5" />
+            Téléverser des fichiers
+          </Button>
+          <input
+            type="file"
+            multiple
+            ref={fileInputRef}
+            onChange={handleFileChange}
+            className="hidden"
+          />
+        </div>
+
+        <Card>
+          <CardHeader><CardTitle>Fichiers Archivés</CardTitle></CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nom du fichier</TableHead>
+                  <TableHead>Taille</TableHead>
+                  <TableHead>Date d'ajout</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {archives.map((file) => (
+                  <TableRow key={file.id}>
+                    <TableCell className="font-medium">{file.name}</TableCell>
+                    <TableCell>{formatFileSize(file.size)}</TableCell>
+                    <TableCell>{new Date(file.date).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => setArchives(archives.filter(a => a.id !== file.id))}>
+                        <Trash2 className="w-5 h-5 text-red-600" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+             {archives.length === 0 && (
+                <div className="text-center p-8 text-muted-foreground">
+                    Aucun fichier archivé pour le moment.
+                </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
+
 
   const Modal = () => {
     const [formData, setFormData] = useState(editingItem || {});
@@ -1106,7 +1201,8 @@ const MoyensGenerauxApp = () => {
               { id: 'equipment', label: 'Équipements', icon: Clipboard },
               { id: 'contracts', label: 'Contrats', icon: FileText },
               { id: 'logistics', label: 'Logistique', icon: Truck },
-              { id: 'courrier', label: 'Courrier', icon: Mail }
+              { id: 'courrier', label: 'Courrier', icon: Mail },
+              { id: 'archive', label: 'Archive', icon: ArchiveIcon }
             ].map(({ id, label, icon: Icon }) => (
               <Button
                 key={id}
@@ -1130,6 +1226,7 @@ const MoyensGenerauxApp = () => {
           {activeTab === 'contracts' && <ContractsView />}
           {activeTab === 'logistics' && <LogisticsView />}
           {activeTab === 'courrier' && <CourrierView />}
+          {activeTab === 'archive' && <ArchiveView />}
         </div>
       </div>
 
