@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, CreditCard, Mail } from 'lucide-react';
+import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, Mail } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,6 @@ const MoyensGenerauxApp = () => {
   const [equipment, setEquipment] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [logistics, setLogistics] = useState([]);
-  const [imputations, setImputations] = useState([]);
   const [courrier, setCourrier] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('');
@@ -42,7 +41,6 @@ const MoyensGenerauxApp = () => {
             setEquipment(data.equipment || []);
             setContracts(data.contracts || []);
             setLogistics(data.logistics || []);
-            setImputations(data.imputations || []);
             setCourrier(data.courrier || []);
         }
     }
@@ -50,10 +48,10 @@ const MoyensGenerauxApp = () => {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics, imputations, courrier };
+        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics, courrier };
         localStorage.setItem('moyensGenerauxData', JSON.stringify(data));
     }
-  }, [vehicles, maintenance, consumables, equipment, contracts, logistics, imputations, courrier]);
+  }, [vehicles, maintenance, consumables, equipment, contracts, logistics, courrier]);
 
   useEffect(() => {
     if (!user && !isUserLoading && auth) {
@@ -184,17 +182,6 @@ const MoyensGenerauxApp = () => {
                   <p className="text-3xl font-bold text-foreground mt-2">{logistics.length}</p>
                 </div>
                 <Truck className="w-12 h-12 text-indigo-400" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-rose-600 font-medium">Imputations</p>
-                  <p className="text-3xl font-bold text-foreground mt-2">{imputations.length}</p>
-                </div>
-                <CreditCard className="w-12 h-12 text-rose-400" />
               </div>
             </CardContent>
           </Card>
@@ -529,94 +516,6 @@ const MoyensGenerauxApp = () => {
     );
   };
 
-  const ImputationView = () => {
-    const summary = imputations.reduce((acc, item) => {
-      const category = item.category || 'Non classé';
-      if (!acc[category]) {
-        acc[category] = 0;
-      }
-      acc[category] += parseFloat(item.amount) || 0;
-      return acc;
-    }, {});
-  
-    return (
-      <div>
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-foreground">Imputation Budgétaire</h2>
-          <Button onClick={() => openModal('imputation')} className="bg-rose-600 hover:bg-rose-700">
-            <Plus className="w-5 h-5" />
-            Nouvelle imputation
-          </Button>
-        </div>
-  
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Synthèse par Catégorie</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Catégorie</TableHead>
-                  <TableHead className="text-right">Montant Total (FCFA)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Object.entries(summary).map(([category, total]) => (
-                  <TableRow key={category}>
-                    <TableCell className="font-medium">{category}</TableCell>
-                    <TableCell className="text-right">{total.toLocaleString('fr-FR')}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-  
-        <Card>
-          <CardHeader>
-            <CardTitle>Détail des Imputations</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Catégorie</TableHead>
-                  <TableHead>Projet</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Montant (FCFA)</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {imputations.map(item => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.description}</TableCell>
-                    <TableCell>{item.category}</TableCell>
-                    <TableCell>{item.project}</TableCell>
-                    <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
-                    <TableCell className="text-right">{parseFloat(item.amount || 0).toLocaleString('fr-FR')}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex gap-2 justify-end">
-                        <Button variant="ghost" size="icon" onClick={() => openModal('imputation', item)}>
-                          <Edit2 className="w-5 h-5 text-blue-600" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => setImputations(imputations.filter(i => i.id !== item.id))}>
-                          <Trash2 className="w-5 h-5 text-red-600" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  };
-  
   const CourrierView = () => {
     const [analysisData, setAnalysisData] = useState([]);
     const [pivotData, setPivotData] = useState({ rows: [], columns: [], values: [] });
@@ -818,13 +717,6 @@ const MoyensGenerauxApp = () => {
             setLogistics(logistics.map(l => l.id === editingItem.id ? newItem : l));
           } else {
             setLogistics([...logistics, newItem]);
-          }
-          break;
-        case 'imputation':
-          if (editingItem) {
-            setImputations(imputations.map(i => i.id === editingItem.id ? newItem : i));
-          } else {
-            setImputations([...imputations, newItem]);
           }
           break;
         case 'courrier':
@@ -1137,58 +1029,6 @@ const MoyensGenerauxApp = () => {
             </>
           );
 
-        case 'imputation':
-          return (
-            <>
-              <Textarea
-                placeholder="Description"
-                className="mb-3"
-                rows={2}
-                value={formData.description || ''}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
-              <Select onValueChange={(value) => handleSelectChange('category', value)} value={formData.category || ''}>
-                <SelectTrigger className="mb-3"><SelectValue placeholder="Catégorie" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Fournitures de bureau">Fournitures de bureau</SelectItem>
-                  <SelectItem value="Maintenance">Maintenance</SelectItem>
-                  <SelectItem value="Carburant">Carburant</SelectItem>
-                  <SelectItem value="Services">Services</SelectItem>
-                  <SelectItem value="Loyer">Loyer</SelectItem>
-                  <SelectItem value="Autre">Autre</SelectItem>
-                </SelectContent>
-              </Select>
-              <Input
-                type="text"
-                placeholder="Projet (facultatif)"
-                className="mb-3"
-                value={formData.project || ''}
-                onChange={(e) => setFormData({ ...formData, project: e.target.value })}
-              />
-              <Input
-                type="text"
-                placeholder="Fournisseur (facultatif)"
-                className="mb-3"
-                value={formData.supplier || ''}
-                onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
-              />
-              <Input
-                type="number"
-                placeholder="Montant (FCFA)"
-                className="mb-3"
-                value={formData.amount || ''}
-                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-              />
-              <Input
-                type="date"
-                placeholder="Date"
-                className="mb-3"
-                value={formData.date || ''}
-                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
-              />
-            </>
-          );
-
         case 'courrier':
             return (
               <>
@@ -1266,7 +1106,6 @@ const MoyensGenerauxApp = () => {
               { id: 'equipment', label: 'Équipements', icon: Clipboard },
               { id: 'contracts', label: 'Contrats', icon: FileText },
               { id: 'logistics', label: 'Logistique', icon: Truck },
-              { id: 'imputation', label: 'Imputation', icon: CreditCard },
               { id: 'courrier', label: 'Courrier', icon: Mail }
             ].map(({ id, label, icon: Icon }) => (
               <Button
@@ -1290,7 +1129,6 @@ const MoyensGenerauxApp = () => {
           {activeTab === 'equipment' && <EquipmentView />}
           {activeTab === 'contracts' && <ContractsView />}
           {activeTab === 'logistics' && <LogisticsView />}
-          {activeTab === 'imputation' && <ImputationView />}
           {activeTab === 'courrier' && <CourrierView />}
         </div>
       </div>
