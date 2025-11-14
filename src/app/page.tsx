@@ -617,7 +617,7 @@ const MoyensGenerauxApp = () => {
     );
   };
   
-    const CourrierView = () => {
+  const CourrierView = () => {
     const [analysisData, setAnalysisData] = useState([]);
     const [pivotData, setPivotData] = useState({ rows: [], columns: [], values: [] });
   
@@ -677,47 +677,7 @@ const MoyensGenerauxApp = () => {
         </div>
 
         <Card className="mb-6">
-          <CardHeader><CardTitle>Analyse des Courriers</CardTitle></CardHeader>
-          <CardContent className="grid md:grid-cols-2 gap-6">
-            <div>
-              <h3 className="font-semibold mb-2">Nombre de courriers par statut et année</h3>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Étiquettes de lignes</TableHead>
-                    {pivotData.columns.filter(c => c !== 'total').map(col => <TableHead key={col}>{col}</TableHead>)}
-                    <TableHead>Total général</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pivotData.values.map((row, rowIndex) => (
-                    <TableRow key={rowIndex} className={row.status === 'Total général' ? 'font-bold bg-muted' : ''}>
-                      <TableCell>{row.status}</TableCell>
-                      {pivotData.columns.filter(c => c !== 'total').map(col => <TableCell key={col}>{row[col] || 0}</TableCell>)}
-                       <TableCell>{row.total}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <div className="h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={analysisData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="2023" fill="hsl(var(--chart-1))" />
-                  <Bar dataKey="2024" fill="hsl(var(--chart-2))" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-  
-        <Card>
-           <CardHeader><CardTitle>Liste des Courriers</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Liste des Courriers</CardTitle></CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -762,6 +722,46 @@ const MoyensGenerauxApp = () => {
                 ))}
               </TableBody>
             </Table>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Analyse des Courriers</CardTitle></CardHeader>
+          <CardContent className="grid md:grid-cols-2 gap-6">
+            <div>
+              <h3 className="font-semibold mb-2">Nombre de courriers par statut et année</h3>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Étiquettes de lignes</TableHead>
+                    {pivotData.columns.filter(c => c !== 'total').map(col => <TableHead key={col}>{col}</TableHead>)}
+                    <TableHead>Total général</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pivotData.values.map((row, rowIndex) => (
+                    <TableRow key={rowIndex} className={row.status === 'Total général' ? 'font-bold bg-muted' : ''}>
+                      <TableCell>{row.status}</TableCell>
+                      {pivotData.columns.filter(c => c !== 'total').map(col => <TableCell key={col}>{row[col] || 0}</TableCell>)}
+                       <TableCell>{row.total}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={analysisData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="2023" fill="hsl(var(--chart-1))" />
+                  <Bar dataKey="2024" fill="hsl(var(--chart-2))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -1301,3 +1301,5 @@ const MoyensGenerauxApp = () => {
 };
 
 export default MoyensGenerauxApp;
+
+    
