@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer } from 'lucide-react';
+import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, CreditCard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -20,6 +20,7 @@ const MoyensGenerauxApp = () => {
   const [equipment, setEquipment] = useState([]);
   const [contracts, setContracts] = useState([]);
   const [logistics, setLogistics] = useState([]);
+  const [imputations, setImputations] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('');
   const [editingItem, setEditingItem] = useState(null);
@@ -39,16 +40,17 @@ const MoyensGenerauxApp = () => {
             setEquipment(data.equipment || []);
             setContracts(data.contracts || []);
             setLogistics(data.logistics || []);
+            setImputations(data.imputations || []);
         }
     }
   }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics };
+        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics, imputations };
         localStorage.setItem('moyensGenerauxData', JSON.stringify(data));
     }
-  }, [vehicles, maintenance, consumables, equipment, contracts, logistics]);
+  }, [vehicles, maintenance, consumables, equipment, contracts, logistics, imputations]);
 
   useEffect(() => {
     if (!user && !isUserLoading && auth) {
@@ -179,6 +181,17 @@ const MoyensGenerauxApp = () => {
                   <p className="text-3xl font-bold text-foreground mt-2">{logistics.length}</p>
                 </div>
                 <Truck className="w-12 h-12 text-indigo-400" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-rose-600 font-medium">Imputations</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{imputations.length}</p>
+                </div>
+                <CreditCard className="w-12 h-12 text-rose-400" />
               </div>
             </CardContent>
           </Card>
@@ -333,7 +346,7 @@ const MoyensGenerauxApp = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nom &amp; Prénoms</TableHead>
+                  <TableHead>Nom & Prénoms</TableHead>
                   <TableHead>Fonction</TableHead>
                   <TableHead>Imprimante</TableHead>
                   <TableHead>Cartouche</TableHead>
@@ -502,6 +515,47 @@ const MoyensGenerauxApp = () => {
     );
   };
 
+  const ImputationView = () => {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Imputation Budgétaire</h2>
+          <Button onClick={() => openModal('imputation')} className="bg-rose-600 hover:bg-rose-700">
+            <Plus className="w-5 h-5" />
+            Nouvelle imputation
+          </Button>
+        </div>
+
+        <div className="grid gap-4">
+          {imputations.map(item => (
+            <Card key={item.id}>
+              <CardContent className="p-4">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h3 className="font-bold text-lg">{item.description}</h3>
+                    <p className="text-muted-foreground">Imputé à: {item.allocatedTo}</p>
+                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                      <div><span className="font-medium">Montant:</span> {item.amount} FCFA</div>
+                      <div><span className="font-medium">Date:</span> {new Date(item.date).toLocaleDateString()}</div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openModal('imputation', item)}>
+                      <Edit2 className="w-5 h-5 text-blue-600" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => setImputations(imputations.filter(i => i.id !== item.id))}>
+                      <Trash2 className="w-5 h-5 text-red-600" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   const Modal = () => {
     const [formData, setFormData] = useState(editingItem || {});
 
@@ -552,6 +606,13 @@ const MoyensGenerauxApp = () => {
             setLogistics(logistics.map(l => l.id === editingItem.id ? newItem : l));
           } else {
             setLogistics([...logistics, newItem]);
+          }
+          break;
+        case 'imputation':
+          if (editingItem) {
+            setImputations(imputations.map(i => i.id === editingItem.id ? newItem : i));
+          } else {
+            setImputations([...imputations, newItem]);
           }
           break;
       }
@@ -857,6 +918,40 @@ const MoyensGenerauxApp = () => {
             </>
           );
 
+        case 'imputation':
+          return (
+            <>
+              <Textarea
+                placeholder="Description"
+                className="mb-3"
+                rows={3}
+                value={formData.description || ''}
+                onChange={(e) => setFormData({...formData, description: e.target.value})}
+              />
+              <Input
+                type="number"
+                placeholder="Montant (FCFA)"
+                className="mb-3"
+                value={formData.amount || ''}
+                onChange={(e) => setFormData({...formData, amount: e.target.value})}
+              />
+              <Input
+                type="date"
+                placeholder="Date"
+                className="mb-3"
+                value={formData.date || ''}
+                onChange={(e) => setFormData({...formData, date: e.target.value})}
+              />
+              <Input
+                type="text"
+                placeholder="Imputé à"
+                className="mb-3"
+                value={formData.allocatedTo || ''}
+                onChange={(e) => setFormData({...formData, allocatedTo: e.target.value})}
+              />
+            </>
+          );
+
         default:
           return null;
       }
@@ -911,7 +1006,8 @@ const MoyensGenerauxApp = () => {
               { id: 'consumables', label: 'Consommable', icon: Printer },
               { id: 'equipment', label: 'Équipements', icon: Clipboard },
               { id: 'contracts', label: 'Contrats', icon: FileText },
-              { id: 'logistics', label: 'Logistique', icon: Truck }
+              { id: 'logistics', label: 'Logistique', icon: Truck },
+              { id: 'imputation', label: 'Imputation', icon: CreditCard }
             ].map(({ id, label, icon: Icon }) => (
               <Button
                 key={id}
@@ -934,6 +1030,7 @@ const MoyensGenerauxApp = () => {
           {activeTab === 'equipment' && <EquipmentView />}
           {activeTab === 'contracts' && <ContractsView />}
           {activeTab === 'logistics' && <LogisticsView />}
+          {activeTab === 'imputation' && <ImputationView />}
         </div>
       </div>
 
@@ -943,5 +1040,3 @@ const MoyensGenerauxApp = () => {
 };
 
 export default MoyensGenerauxApp;
-
-    
