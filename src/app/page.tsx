@@ -346,7 +346,7 @@ const MoyensGenerauxApp = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nom & Prénoms</TableHead>
+                  <TableHead>Nom &amp; Prénoms</TableHead>
                   <TableHead>Fonction</TableHead>
                   <TableHead>Imprimante</TableHead>
                   <TableHead>Cartouche</TableHead>
@@ -516,6 +516,15 @@ const MoyensGenerauxApp = () => {
   };
 
   const ImputationView = () => {
+    const summary = imputations.reduce((acc, item) => {
+      const category = item.category || 'Non classé';
+      if (!acc[category]) {
+        acc[category] = 0;
+      }
+      acc[category] += parseFloat(item.amount) || 0;
+      return acc;
+    }, {});
+  
     return (
       <div>
         <div className="flex justify-between items-center mb-6">
@@ -525,33 +534,71 @@ const MoyensGenerauxApp = () => {
             Nouvelle imputation
           </Button>
         </div>
-
-        <div className="grid gap-4">
-          {imputations.map(item => (
-            <Card key={item.id}>
-              <CardContent className="p-4">
-                <div className="flex justify-between items-start">
-                  <div className="flex-1">
-                    <h3 className="font-bold text-lg">{item.description}</h3>
-                    <p className="text-muted-foreground">Imputé à: {item.allocatedTo}</p>
-                    <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                      <div><span className="font-medium">Montant:</span> {item.amount} FCFA</div>
-                      <div><span className="font-medium">Date:</span> {new Date(item.date).toLocaleDateString()}</div>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => openModal('imputation', item)}>
-                      <Edit2 className="w-5 h-5 text-blue-600" />
-                    </Button>
-                    <Button variant="ghost" size="icon" onClick={() => setImputations(imputations.filter(i => i.id !== item.id))}>
-                      <Trash2 className="w-5 h-5 text-red-600" />
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+  
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle>Synthèse par Catégorie</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Catégorie</TableHead>
+                  <TableHead className="text-right">Montant Total (FCFA)</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {Object.entries(summary).map(([category, total]) => (
+                  <TableRow key={category}>
+                    <TableCell className="font-medium">{category}</TableCell>
+                    <TableCell className="text-right">{total.toLocaleString('fr-FR')}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+  
+        <Card>
+          <CardHeader>
+            <CardTitle>Détail des Imputations</CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Description</TableHead>
+                  <TableHead>Catégorie</TableHead>
+                  <TableHead>Projet</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead className="text-right">Montant (FCFA)</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {imputations.map(item => (
+                  <TableRow key={item.id}>
+                    <TableCell>{item.description}</TableCell>
+                    <TableCell>{item.category}</TableCell>
+                    <TableCell>{item.project}</TableCell>
+                    <TableCell>{new Date(item.date).toLocaleDateString()}</TableCell>
+                    <TableCell className="text-right">{parseFloat(item.amount || 0).toLocaleString('fr-FR')}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-2 justify-end">
+                        <Button variant="ghost" size="icon" onClick={() => openModal('imputation', item)}>
+                          <Edit2 className="w-5 h-5 text-blue-600" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => setImputations(imputations.filter(i => i.id !== item.id))}>
+                          <Trash2 className="w-5 h-5 text-red-600" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     );
   };
@@ -737,7 +784,7 @@ const MoyensGenerauxApp = () => {
             <>
               <Input
                 type="text"
-                placeholder="Nom & Prénoms"
+                placeholder="Nom &amp; Prénoms"
                 className="mb-3"
                 value={formData.nomPrenoms || ''}
                 onChange={(e) => setFormData({...formData, nomPrenoms: e.target.value})}
@@ -924,30 +971,48 @@ const MoyensGenerauxApp = () => {
               <Textarea
                 placeholder="Description"
                 className="mb-3"
-                rows={3}
+                rows={2}
                 value={formData.description || ''}
-                onChange={(e) => setFormData({...formData, description: e.target.value})}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              />
+              <Select onValueChange={(value) => handleSelectChange('category', value)} value={formData.category || ''}>
+                <SelectTrigger className="mb-3"><SelectValue placeholder="Catégorie" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Fournitures de bureau">Fournitures de bureau</SelectItem>
+                  <SelectItem value="Maintenance">Maintenance</SelectItem>
+                  <SelectItem value="Carburant">Carburant</SelectItem>
+                  <SelectItem value="Services">Services</SelectItem>
+                  <SelectItem value="Loyer">Loyer</SelectItem>
+                  <SelectItem value="Autre">Autre</SelectItem>
+                </SelectContent>
+              </Select>
+              <Input
+                type="text"
+                placeholder="Projet (facultatif)"
+                className="mb-3"
+                value={formData.project || ''}
+                onChange={(e) => setFormData({ ...formData, project: e.target.value })}
+              />
+              <Input
+                type="text"
+                placeholder="Fournisseur (facultatif)"
+                className="mb-3"
+                value={formData.supplier || ''}
+                onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
               />
               <Input
                 type="number"
                 placeholder="Montant (FCFA)"
                 className="mb-3"
                 value={formData.amount || ''}
-                onChange={(e) => setFormData({...formData, amount: e.target.value})}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
               />
               <Input
                 type="date"
                 placeholder="Date"
                 className="mb-3"
                 value={formData.date || ''}
-                onChange={(e) => setFormData({...formData, date: e.target.value})}
-              />
-              <Input
-                type="text"
-                placeholder="Imputé à"
-                className="mb-3"
-                value={formData.allocatedTo || ''}
-                onChange={(e) => setFormData({...formData, allocatedTo: e.target.value})}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
               />
             </>
           );
@@ -1040,3 +1105,5 @@ const MoyensGenerauxApp = () => {
 };
 
 export default MoyensGenerauxApp;
+
+    
