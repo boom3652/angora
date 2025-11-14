@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, CreditCard, Mail } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -617,6 +618,54 @@ const MoyensGenerauxApp = () => {
   };
   
     const CourrierView = () => {
+    const [analysisData, setAnalysisData] = useState([]);
+    const [pivotData, setPivotData] = useState({ rows: [], columns: [], values: [] });
+  
+    useEffect(() => {
+      const statuses = ['Nécessaire fait', 'Prise en charge', '(vide)'];
+      const currentYear = new Date().getFullYear();
+      const years = Array.from(new Set(courrier.map(c => c.annee || '(vide)'))).sort();
+  
+      const data = statuses.map(status => {
+        const row = { status };
+        let total = 0;
+        years.forEach(year => {
+          const count = courrier.filter(c => (c.status || '(vide)') === status && (c.annee || '(vide)') === year).length;
+          row[year] = count;
+          total += count;
+        });
+        row.total = total;
+        return row;
+      });
+
+      const totalsRow = { status: 'Total général' };
+      let grandTotal = 0;
+      years.forEach(year => {
+        const yearTotal = data.reduce((sum, row) => sum + (row[year] || 0), 0);
+        totalsRow[year] = yearTotal;
+        grandTotal += yearTotal;
+      });
+      totalsRow.total = grandTotal;
+      
+      data.push(totalsRow);
+
+      setPivotData({
+        rows: statuses.concat(['Total général']),
+        columns: years.concat(['total']),
+        values: data
+      });
+
+      const chartData = statuses.filter(s=> s !== '(vide)').map(status => {
+          const entry = {name: status};
+          years.filter(y => y !== '(vide)').forEach(year => {
+              entry[year] = courrier.filter(c => (c.status || '(vide)') === status && c.annee === year).length;
+          });
+          return entry;
+      });
+      setAnalysisData(chartData);
+
+    }, [courrier]);
+  
     return (
       <div>
         <div className="flex justify-between items-center mb-6">
@@ -627,7 +676,48 @@ const MoyensGenerauxApp = () => {
           </Button>
         </div>
 
+        <Card className="mb-6">
+          <CardHeader><CardTitle>Analyse des Courriers</CardTitle></CardHeader>
+          <CardContent className="grid md:grid-cols-2 gap-6">
+            <div>
+              <h3 className="font-semibold mb-2">Nombre de courriers par statut et année</h3>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Étiquettes de lignes</TableHead>
+                    {pivotData.columns.filter(c => c !== 'total').map(col => <TableHead key={col}>{col}</TableHead>)}
+                    <TableHead>Total général</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pivotData.values.map((row, rowIndex) => (
+                    <TableRow key={rowIndex} className={row.status === 'Total général' ? 'font-bold bg-muted' : ''}>
+                      <TableCell>{row.status}</TableCell>
+                      {pivotData.columns.filter(c => c !== 'total').map(col => <TableCell key={col}>{row[col] || 0}</TableCell>)}
+                       <TableCell>{row.total}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={analysisData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="2023" fill="hsl(var(--chart-1))" />
+                  <Bar dataKey="2024" fill="hsl(var(--chart-2))" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+  
         <Card>
+           <CardHeader><CardTitle>Liste des Courriers</CardTitle></CardHeader>
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -641,6 +731,7 @@ const MoyensGenerauxApp = () => {
                   <TableHead>Expéditeur</TableHead>
                   <TableHead>Instruction Chef Cab</TableHead>
                   <TableHead>Observations</TableHead>
+                  <TableHead>Statut</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -656,6 +747,7 @@ const MoyensGenerauxApp = () => {
                     <TableCell>{item.expediteur}</TableCell>
                     <TableCell>{item.instructionChefCab}</TableCell>
                     <TableCell>{item.observations}</TableCell>
+                    <TableCell>{item.status}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-2 justify-end">
                         <Button variant="ghost" size="icon" onClick={() => openModal('courrier', item)}>
@@ -1108,6 +1200,14 @@ const MoyensGenerauxApp = () => {
                 <Input type="text" placeholder="Expéditeur" className="mb-3" value={formData.expediteur || ''} onChange={(e) => setFormData({...formData, expediteur: e.target.value})} />
                 <Textarea placeholder="Instruction Chef Cab" className="mb-3" rows={2} value={formData.instructionChefCab || ''} onChange={(e) => setFormData({...formData, instructionChefCab: e.target.value})} />
                 <Textarea placeholder="Observations" className="mb-3" rows={2} value={formData.observations || ''} onChange={(e) => setFormData({...formData, observations: e.target.value})} />
+                <Select onValueChange={(value) => handleSelectChange('status', value)} value={formData.status || ''}>
+                  <SelectTrigger className="mb-3"><SelectValue placeholder="Statut" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Nécessaire fait">Nécessaire fait</SelectItem>
+                    <SelectItem value="Prise en charge">Prise en charge</SelectItem>
+                    <SelectItem value="(vide)">(vide)</SelectItem>
+                  </SelectContent>
+                </Select>
               </>
             );
 
