@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, CreditCard } from 'lucide-react';
+import { Plus, Car, Building, Package, Clipboard, FileText, Truck, Search, Edit2, Trash2, Check, X, AlertCircle, Calendar, Bell, Printer, CreditCard, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,6 +21,7 @@ const MoyensGenerauxApp = () => {
   const [contracts, setContracts] = useState([]);
   const [logistics, setLogistics] = useState([]);
   const [imputations, setImputations] = useState([]);
+  const [courrier, setCourrier] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('');
   const [editingItem, setEditingItem] = useState(null);
@@ -41,16 +42,17 @@ const MoyensGenerauxApp = () => {
             setContracts(data.contracts || []);
             setLogistics(data.logistics || []);
             setImputations(data.imputations || []);
+            setCourrier(data.courrier || []);
         }
     }
   }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics, imputations };
+        const data = { vehicles, maintenance, consumables, equipment, contracts, logistics, imputations, courrier };
         localStorage.setItem('moyensGenerauxData', JSON.stringify(data));
     }
-  }, [vehicles, maintenance, consumables, equipment, contracts, logistics, imputations]);
+  }, [vehicles, maintenance, consumables, equipment, contracts, logistics, imputations, courrier]);
 
   useEffect(() => {
     if (!user && !isUserLoading && auth) {
@@ -117,7 +119,7 @@ const MoyensGenerauxApp = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
@@ -192,6 +194,17 @@ const MoyensGenerauxApp = () => {
                   <p className="text-3xl font-bold text-foreground mt-2">{imputations.length}</p>
                 </div>
                 <CreditCard className="w-12 h-12 text-rose-400" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-cyan-600 font-medium">Courrier</p>
+                  <p className="text-3xl font-bold text-foreground mt-2">{courrier.length}</p>
+                </div>
+                <Mail className="w-12 h-12 text-cyan-400" />
               </div>
             </CardContent>
           </Card>
@@ -602,6 +615,66 @@ const MoyensGenerauxApp = () => {
       </div>
     );
   };
+  
+    const CourrierView = () => {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-6">
+          <h2 className="text-2xl font-bold text-foreground">Gestion du Courrier</h2>
+          <Button onClick={() => openModal('courrier')} className="bg-cyan-600 hover:bg-cyan-700">
+            <Plus className="w-5 h-5" />
+            Nouveau courrier
+          </Button>
+        </div>
+
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>N°</TableHead>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Année</TableHead>
+                  <TableHead>N-Courrier</TableHead>
+                  <TableHead>Objets</TableHead>
+                  <TableHead>Objets Résumé</TableHead>
+                  <TableHead>Expéditeur</TableHead>
+                  <TableHead>Instruction Chef Cab</TableHead>
+                  <TableHead>Observations</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {courrier.map((item, index) => (
+                  <TableRow key={item.id}>
+                    <TableCell>{index + 1}</TableCell>
+                    <TableCell>{item.date ? new Date(item.date).toLocaleDateString() : ''}</TableCell>
+                    <TableCell>{item.annee}</TableCell>
+                    <TableCell>{item.nCourrier}</TableCell>
+                    <TableCell>{item.objets}</TableCell>
+                    <TableCell>{item.objetsResume}</TableCell>
+                    <TableCell>{item.expediteur}</TableCell>
+                    <TableCell>{item.instructionChefCab}</TableCell>
+                    <TableCell>{item.observations}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-2 justify-end">
+                        <Button variant="ghost" size="icon" onClick={() => openModal('courrier', item)}>
+                          <Edit2 className="w-5 h-5 text-blue-600" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => setCourrier(courrier.filter(c => c.id !== item.id))}>
+                          <Trash2 className="w-5 h-5 text-red-600" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
   const Modal = () => {
     const [formData, setFormData] = useState(editingItem || {});
@@ -662,6 +735,13 @@ const MoyensGenerauxApp = () => {
             setImputations([...imputations, newItem]);
           }
           break;
+        case 'courrier':
+            if (editingItem) {
+                setCourrier(courrier.map(c => c.id === editingItem.id ? newItem : c));
+            } else {
+                setCourrier([...courrier, newItem]);
+            }
+            break;
       }
       closeModal();
     };
@@ -1017,6 +1097,20 @@ const MoyensGenerauxApp = () => {
             </>
           );
 
+        case 'courrier':
+            return (
+              <>
+                <Input type="date" placeholder="Date" className="mb-3" value={formData.date || ''} onChange={(e) => setFormData({...formData, date: e.target.value})} />
+                <Input type="text" placeholder="Année" className="mb-3" value={formData.annee || ''} onChange={(e) => setFormData({...formData, annee: e.target.value})} />
+                <Input type="text" placeholder="N-Courrier" className="mb-3" value={formData.nCourrier || ''} onChange={(e) => setFormData({...formData, nCourrier: e.target.value})} />
+                <Input type="text" placeholder="Objets" className="mb-3" value={formData.objets || ''} onChange={(e) => setFormData({...formData, objets: e.target.value})} />
+                <Textarea placeholder="Objets Résumé" className="mb-3" rows={2} value={formData.objetsResume || ''} onChange={(e) => setFormData({...formData, objetsResume: e.target.value})} />
+                <Input type="text" placeholder="Expéditeur" className="mb-3" value={formData.expediteur || ''} onChange={(e) => setFormData({...formData, expediteur: e.target.value})} />
+                <Textarea placeholder="Instruction Chef Cab" className="mb-3" rows={2} value={formData.instructionChefCab || ''} onChange={(e) => setFormData({...formData, instructionChefCab: e.target.value})} />
+                <Textarea placeholder="Observations" className="mb-3" rows={2} value={formData.observations || ''} onChange={(e) => setFormData({...formData, observations: e.target.value})} />
+              </>
+            );
+
         default:
           return null;
       }
@@ -1072,7 +1166,8 @@ const MoyensGenerauxApp = () => {
               { id: 'equipment', label: 'Équipements', icon: Clipboard },
               { id: 'contracts', label: 'Contrats', icon: FileText },
               { id: 'logistics', label: 'Logistique', icon: Truck },
-              { id: 'imputation', label: 'Imputation', icon: CreditCard }
+              { id: 'imputation', label: 'Imputation', icon: CreditCard },
+              { id: 'courrier', label: 'Courrier', icon: Mail }
             ].map(({ id, label, icon: Icon }) => (
               <Button
                 key={id}
@@ -1096,6 +1191,7 @@ const MoyensGenerauxApp = () => {
           {activeTab === 'contracts' && <ContractsView />}
           {activeTab === 'logistics' && <LogisticsView />}
           {activeTab === 'imputation' && <ImputationView />}
+          {activeTab === 'courrier' && <CourrierView />}
         </div>
       </div>
 
@@ -1105,5 +1201,3 @@ const MoyensGenerauxApp = () => {
 };
 
 export default MoyensGenerauxApp;
-
-    
